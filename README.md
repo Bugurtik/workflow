@@ -23,17 +23,20 @@ npm run dev        # http://localhost:3000
 
 ## Деплой на GitHub Pages
 
-В репозитории уже настроен GitHub Actions workflow (`.github/workflows/deploy-pages.yml`), который собирает статический сайт и публикует его на GitHub Pages.
+Сайт опубликован и доступен по адресу:
 
-1. Создай репозиторий на GitHub (например `workflow`).
-2. Загрузи код:
-   ```bash
-   git remote add origin https://github.com/<username>/<repo>.git
-   git branch -M main
-   git push -u origin main
-   ```
-3. В репозитории открой **Settings → Pages**, в разделе **Build and deployment** выбери **Source: GitHub Actions**.
-4. После завершения workflow сайт будет доступен по адресу `https://<username>.github.io/<repo>/`.
+**https://bugurtik.github.io/workflow/**
+
+Статическая сборка (`npm run generate`) публикуется из ветки **`gh-pages`** (в GitHub Pages источником указана ветка `gh-pages`, путь `/`).
+
+```bash
+# пересобрать статику с базовым путём под суб-каталог репозитория
+NUXT_APP_BASE_URL=/workflow/ npm run generate
+# залить содержимое .output/public в ветку gh-pages
+git subtree push --prefix .output/public origin gh-pages --force
+```
+
+Для автоматического деплоя по пушу предусмотрен GitHub Actions workflow (`.github/workflows/deploy-pages.yml`) — он активируется токеном с правом `workflow`.
 
 ## Структура
 
