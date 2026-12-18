@@ -1,31 +1,39 @@
 <script setup lang="ts">
-import { useRequests } from '~/composables/useRequests'
+import { useRequestsList, PER_PAGE } from '~/composables/useRequests'
 import { statusMeta, priorityMeta } from '~/data/requests'
 import type { RequestStatus, RequestPriority } from '~/types'
 
 definePageMeta({ layout: 'default' })
 
-const { state, load, retry, filtered } = useRequests()
-
-onMounted(() => {
-  if (state.status === 'idle') load()
-})
+const {
+  requests,
+  pending,
+  error,
+  total,
+  page,
+  totalPages,
+  retry,
+  searchInput,
+  status,
+  priority,
+  sort,
+  setStatus,
+  setPriority,
+  setSort,
+  setPage,
+  resetFilters,
+  hasActiveCriteria
+} = await useRequestsList()
 
 const statusOptions = Object.entries(statusMeta).map(([value, meta]) => ({ value, label: meta.label }))
 const priorityOptions = Object.entries(priorityMeta).map(([value, meta]) => ({ value, label: meta.label }))
+const sortOptions = [
+  { value: 'newest', label: 'Сначала новые' },
+  { value: 'oldest', label: 'Сначала старые' }
+]
 
-const hasActiveFilters = computed(
-  () => state.statusFilter !== 'all' || state.priorityFilter !== 'all' || state.sort !== 'newest' || state.search.trim() !== ''
-)
-
-function resetFilters() {
-  state.search = ''
-  state.statusFilter = 'all'
-  state.priorityFilter = 'all'
-  state.sort = 'newest'
-}
-
-const showList = computed(() => state.status === 'success' || state.status === 'error')
+const isError = computed(() => error.value !== null)
+const isEmpty = computed(() => !pending.value && !error.value && requests.value.length === 0)
 </script>
 
 <template>
@@ -41,11 +49,11 @@ const showList = computed(() => state.status === 'success' || state.status === '
       <label class="search" aria-label="Поиск по заявкам">
         <IconSearch class="search__icon" aria-hidden="true" />
         <input
-          v-model="state.search"
+          v-model="searchInput"
           type="search"
           class="search__input"
           placeholder="Поиск по заявкам…"
-          :disabled="state.status === 'loading'"
+          aria-controls="request-list"
         />
       </label>
 
@@ -53,55 +61,89 @@ const showList = computed(() => state.status === 'success' || state.status === '
         <AppFilter
           id="status"
           label="Статус"
-          :model-value="state.statusFilter"
+          :model-value="status"
           :options="statusOptions"
-          @update:model-value="(v: string) => (state.statusFilter = v as RequestStatus | 'all')"
+          @update:model-value="(v: string) => setStatus(v as RequestStatus | 'all')"
         />
         <AppFilter
           id="priority"
           label="Приоритет"
-          :model-value="state.priorityFilter"
+          :model-value="priority"
           :options="priorityOptions"
-          @update:model-value="(v: string) => (state.priorityFilter = v as RequestPriority | 'all')"
+          @update:model-value="(v: string) => setPriority(v as RequestPriority | 'all')"
+        />
+        <AppFilter
+          id="sort"
+          label="Сортировка"
+          :model-value="sort"
+          :options="sortOptions"
+          @update:model-value="(v: string) => setSort(v as 'newest' | 'oldest')"
         />
       </div>
     </div>
 
     <!-- Loading -->
-    <RequestListSkeleton v-if="state.status === 'loading'" :rows="6" />
+    <RequestListSkeleton v-if="pending" :rows="PER_PAGE" />
 
     <!-- Error -->
-    <div v-else-if="state.status === 'error'" class="state-wrap" data-testid="error-state">
+    <div v-else-if="isError" class="state-wrap" data-testid="error-state">
       <StateBlock
         icon="error"
         title="Не удалось загрузить заявки"
-        message="Сервис временно недоступен. Попробуйте ещё раз."
+        :message="error ?? undefined"
         action-label="Повторить"
         @action="retry"
       />
     </div>
 
-    <!-- Success / empty / no-results -->
-    <template v-else-if="state.status === 'success'">
-      <div v-if="filtered.length === 0" class="state-wrap">
-        <StateBlock
-          icon="empty"
-          :title="hasActiveFilters && state.list.length > 0 ? 'Ничего не найдено' : 'Заявок пока нет'"
-          :message="hasActiveFilters && state.list.length > 0 ? 'Попробуйте изменить запрос или сбросить фильтры.' : 'Обращения появятся здесь после создания.'"
-          :action-label="hasActiveFilters ? 'Сбросить фильтры' : ''"
-          @action="resetFilters"
-        />
-      </div>
-      <RequestList v-else :requests="filtered" :density="state.density" />
-
-      <p class="list-meta" v-if="filtered.length > 0">
-        Показано {{ filtered.length }} из {{ state.list.length }} заявок
-      </p>
-    </template>
-
-    <div v-if="showList && hasActiveFilters" class="filters-reset">
-      <AppButton variant="ghost" size="sm" @click="resetFilters">Сбросить фильтры</AppButton>
+    <!-- Empty (нет записей вообще)  -->
+    <div
+      v-else-if="isEmpty && !hasActiveCriteria"
+      class="state-wrap"
+      data-testid="empty-state"
+    >
+      <StateBlock
+        icon="empty"
+        title="Заявок пока нет"
+        message="Обращения появятся здесь после создания."
+      />
     </div>
+
+    <!-- Нет результатов по текущим критериям -->
+    <div
+      v-else-if="isEmpty && hasActiveCriteria"
+      class="state-wrap"
+      data-testid="no-results-state"
+    >
+      <StateBlock
+        icon="empty"
+        title="Ничего не найдено"
+        message="Попробуйте изменить запрос или сбросить фильтры."
+        action-label="Сбросить фильтры"
+        @action="resetFilters"
+      />
+    </div>
+
+    <!-- Список -->
+    <template v-else>
+      <RequestList id="request-list" :requests="requests" data-testid="request-list" />
+      <p class="list-meta">Показано {{ requests.length }} из {{ total }} заявок</p>
+      <div v-if="totalPages > 1" class="pagination">
+        <AppButton
+          variant="secondary"
+          size="sm"
+          :disabled="pending || page <= 1"
+          @click.prevent="setPage(page - 1)"
+        >← Назад</AppButton>
+        <span class="pagination__info">Страница {{ page }} из {{ totalPages }}</span>
+        <AppButton
+          variant="secondary"
+          size="sm"
+          :disabled="pending || page >= totalPages"
+          @click.prevent="setPage(page + 1)"
+        >Вперёд →</AppButton>
+      </div>
+    </template>
   </section>
 </template>
 
@@ -110,12 +152,6 @@ const showList = computed(() => state.status === 'success' || state.status === '
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-}
-.page-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
 }
 .page-head__title {
   font-size: 28px;
@@ -181,12 +217,19 @@ const showList = computed(() => state.status === 'success' || state.status === '
 }
 .list-meta {
   margin: 0;
-  text-align: left;
   font-size: 13px;
   color: var(--color-text-muted);
 }
-.filters-reset {
+.pagination {
   display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+.pagination__info {
+  font-size: 13px;
+  color: var(--color-text-secondary);
 }
 
 @media (min-width: 768px) {

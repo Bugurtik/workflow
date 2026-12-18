@@ -1,35 +1,21 @@
 <script setup lang="ts">
-import { api } from '~/utils/api'
-import { statusMeta, priorityMeta, mockUser } from '~/data/requests'
-import type { WorkRequest } from '~/types'
+import { useRequestDetail } from '~/composables/useRequests'
+import { mockUser } from '~/data/requests'
 
 definePageMeta({ layout: 'default' })
 
 const route = useRoute()
-const request = ref<WorkRequest | null>(null)
-const status = ref<'loading' | 'success' | 'error'>('loading')
+const requestId = route.params.id as string
+const { request, pending, error, retry } = await useRequestDetail(requestId)
 
-const commentDraft = ref('')
 const commentOpen = ref(false)
+const commentDraft = ref('')
 const sending = ref(false)
 const archived = ref(false)
 
-async function load() {
-  status.value = 'loading'
-  const found = await api.fetchRequest(route.params.id as string)
-  if (found) {
-    request.value = found
-    status.value = 'success'
-  } else {
-    status.value = 'error'
-  }
-}
-
-onMounted(load)
-
 async function submitComment() {
   const text = commentDraft.value.trim()
-  if (!text || !request.value) return
+  if (!text || !request.value || sending.value) return
   sending.value = true
   await new Promise((r) => setTimeout(r, 600))
   request.value.comments.push({
@@ -40,7 +26,6 @@ async function submitComment() {
     timeLabel: 'Сегодня, 12:14',
     text
   })
-  // keep timeline in sync
   request.value.timeline.push({
     id: `t-${Date.now()}`,
     time: '12:14',
@@ -48,87 +33,72 @@ async function submitComment() {
     text: `${mockUser.name.split(' ')[0]} добавила комментарий`
   })
   commentDraft.value = ''
-  sending.value = false
   commentOpen.value = false
+  sending.value = false
 }
-
-function toggleArchive() {
-  archived.value = !archived.value
-}
-
-const detail = computed(() => request.value)
 </script>
 
 <template>
   <section class="detail-page">
-    <nuxt-link v-if="detail" to="/requests" class="back-link">← Все заявки</nuxt-link>
+    <NuxtLink to="/requests" class="back-link">← Все заявки</NuxtLink>
 
-    <template v-if="status === 'loading'">
-      <div class="detail-skeleton" aria-label="Загружаем заявку…">
-        <span class="sk-l sk-l--title"></span>
-        <span class="sk-l sk-l--line"></span>
-        <span class="sk-l sk-l--line"></span>
-        <span class="sk-l sk-l--block"></span>
-      </div>
-    </template>
+    <!-- Loading -->
+    <div v-if="pending" class="detail-skeleton" aria-label="Загружаем заявку…">
+      <span class="sk-l sk-l--title"></span>
+      <span class="sk-l sk-l--line"></span>
+      <span class="sk-l sk-l--line"></span>
+      <span class="sk-l sk-l--block"></span>
+    </div>
 
+    <!-- Error -->
     <StateBlock
-      v-else-if="status === 'error'"
+      v-else-if="error"
       icon="error"
       title="Не удалось загрузить заявку"
-      message="Проверьте соединение и повторите загрузку."
+      :message="error"
       action-label="Повторить"
-      @action="load"
+      @action="retry"
     />
 
-    <template v-else-if="detail">
+    <!-- Content -->
+    <template v-else-if="request">
       <div v-if="archived" class="banner">
         Заявка закрыта. Описание доступно только для чтения.
       </div>
 
       <header class="detail-head">
         <div class="detail-head__main">
-          <h1 class="detail-head__title">{{ detail.title }}</h1>
-          <p class="detail-head__meta">
-            {{ detail.number }} · Создана {{ detail.createdAt }}
-          </p>
+          <h1 class="detail-head__title">{{ request.title }}</h1>
+          <p class="detail-head__meta">{{ request.number }} · Создана {{ request.createdAt }}</p>
         </div>
         <div class="detail-head__badges">
-          <StatusBadge :status="detail.status" />
-          <PriorityBadge :priority="detail.priority" />
+          <StatusBadge :status="request.status" />
+          <PriorityBadge :priority="request.priority" />
         </div>
       </header>
 
       <div class="detail-grid">
         <div class="detail-main">
           <section class="panel">
-            <div class="panel__head">
-              <h2 class="panel__title">Описание</h2>
-            </div>
-            <p class="panel__text">{{ detail.description }}</p>
+            <div class="panel__head"><h2 class="panel__title">Описание</h2></div>
+            <p class="panel__text">{{ request.description }}</p>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head"><h2 class="panel__title">История обращения</h2></div>
+            <RequestTimeline :events="request.timeline" />
           </section>
 
           <section class="panel">
             <div class="panel__head">
-              <h2 class="panel__title">История обращения</h2>
+              <h2 class="panel__title">Комментарии · {{ request.comments.length }}</h2>
             </div>
-            <RequestTimeline :events="detail.timeline" />
-          </section>
-
-          <section class="panel">
-            <div class="panel__head">
-              <h2 class="panel__title">Комментарии · {{ detail.comments.length }}</h2>
-            </div>
-            <CommentList :comments="detail.comments" />
+            <CommentList :comments="request.comments" />
             <div class="comment-form">
               <button v-if="!commentOpen" type="button" class="comment-form__toggle" @click="commentOpen = true">
                 Добавить комментарий…
               </button>
-              <form
-                v-else
-                class="comment-form__box"
-                @submit.prevent="submitComment"
-              >
+              <form v-else class="comment-form__box" @submit.prevent="submitComment">
                 <textarea
                   v-model="commentDraft"
                   class="comment-form__field"
@@ -152,27 +122,15 @@ const detail = computed(() => request.value)
           <section class="panel">
             <h2 class="panel__title">Параметры заявки</h2>
             <dl class="params">
-              <div class="params__row">
-                <dt>Категория</dt>
-                <dd>{{ detail.category }}</dd>
-              </div>
-              <div class="params__row">
-                <dt>Приоритет</dt>
-                <dd><PriorityBadge :priority="detail.priority" /></dd>
-              </div>
-              <div class="params__row">
-                <dt>Исполнитель</dt>
-                <dd>{{ detail.executor }}</dd>
-              </div>
-              <div class="params__row">
-                <dt>Срок решения</dt>
-                <dd><span class="params__sla">{{ detail.slaDue }}</span></dd>
-              </div>
+              <div class="params__row"><dt>Категория</dt><dd>{{ request.category }}</dd></div>
+              <div class="params__row"><dt>Приоритет</dt><dd><PriorityBadge :priority="request.priority" /></dd></div>
+              <div class="params__row"><dt>Исполнитель</dt><dd>{{ request.executor }}</dd></div>
+              <div class="params__row"><dt>Срок решения</dt><dd><span class="params__sla">{{ request.slaDue }}</span></dd></div>
             </dl>
           </section>
 
           <section class="panel panel--actions">
-            <AppButton variant="secondary" block @click="toggleArchive" :disabled="archived">
+            <AppButton variant="secondary" block @click="archived = !archived">
               {{ archived ? 'Вернуть в работу' : 'Закрыть заявку' }}
             </AppButton>
           </section>
@@ -291,6 +249,7 @@ const detail = computed(() => request.value)
   color: var(--color-text-secondary);
   font-size: 13px;
   padding: 0;
+  cursor: pointer;
 }
 .comment-form__toggle:hover {
   color: var(--color-accent);

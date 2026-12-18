@@ -1,25 +1,9 @@
 <script setup lang="ts">
-import { useRequests } from '~/composables/useRequests'
+import { useDashboardRequests } from '~/composables/useRequests'
 
 definePageMeta({ layout: 'default' })
 
-const { state, load, filtered } = useRequests()
-
-onMounted(() => {
-  if (state.status === 'idle') load()
-})
-
-const kpis = computed(() => [
-  { label: 'Новые заявки', value: state.list.filter((r) => r.status === 'new').length, hint: '' },
-  { label: 'Ожидают назначения', value: state.list.filter((r) => r.status === 'assigned').length, hint: '' },
-  { label: 'В работе', value: state.list.filter((r) => ['in-progress', 'waiting'].includes(r.status)).length, hint: '' },
-  { label: 'Решены', value: state.list.filter((r) => r.status === 'resolved').length, hint: '' },
-  { label: 'Критично', value: state.list.filter((r) => r.priority === 'critical').length, hint: 'За эту неделю' }
-])
-
-const recent = computed(() => [...filtered.value]
-  .sort((a, b) => Number(b.number.replace('#', '')) - Number(a.number.replace('#', '')))
-  .slice(0, 5))
+const { requests, pending, error, retry, kpis, recent } = await useDashboardRequests()
 </script>
 
 <template>
@@ -43,12 +27,12 @@ const recent = computed(() => [...filtered.value]
         <NuxtLink to="/requests" class="panel__link">Все заявки →</NuxtLink>
       </div>
 
-      <div v-if="state.status === 'loading'" class="recent__state">Загружаем заявки…</div>
-      <div v-else-if="state.status === 'error'" class="recent__state recent__state--error">
-        Не удалось загрузить заявки.
-        <AppButton variant="ghost" size="sm" @click="load">Повторить</AppButton>
+      <div v-if="pending" class="recent__state">Загружаем заявки…</div>
+      <div v-else-if="error" class="recent__state recent__state--error">
+        {{ error }}
+        <AppButton variant="ghost" size="sm" @click="retry">Повторить</AppButton>
       </div>
-      <div v-else-if="recent.length === 0" class="recent__state">Заявок пока нет</div>
+      <div v-else-if="requests.length === 0" class="recent__state">Заявок пока нет</div>
       <RequestList v-else :requests="recent" />
     </section>
   </section>

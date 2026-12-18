@@ -1,5 +1,5 @@
 import { defineNuxtConfig } from 'nuxt/config'
-import { mockRequests } from './app/data/requests'
+import { requests as mockRequests } from './shared/data'
 
 // GitHub Pages hosts a project repo under /<repo-name>/; a user/org pages
 // repo is served from the root. Override per environment via NUXT_APP_BASE_URL.
