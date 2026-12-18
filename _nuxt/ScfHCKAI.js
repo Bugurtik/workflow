@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{A as e,N as t,V as n,ct as r,n as i,st as a}from"#entry";var o=Object.assign(i(t({__name:`Avatar`,props:{name:{},size:{default:32}},setup(t){let i=t;return(o,s)=>(n(),e(`span`,{class:`avatar`,style:a({width:t.size+`px`,height:t.size+`px`,fontSize:Math.max(10,t.size/2.6)+`px`}),"aria-hidden":`true`},r(i.name.trim().split(/\s+/).map(e=>e[0]).slice(0,2).join(``).toUpperCase()),5))}}),[[`__scopeId`,`data-v-1602b30d`]]),{__name:`Avatar`});export{o as t};

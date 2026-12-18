@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+var e={new:{label:`Новая`},assigned:{label:`Назначена`},"in-progress":{label:`В работе`},waiting:{label:`Ожидание`},escalated:{label:`Эскалирована`},resolved:{label:`Решена`},closed:{label:`Закрыта`}},t={critical:{label:`Критический`},high:{label:`Высокий`},normal:{label:`Обычный`},low:{label:`Низкий`}},n={id:`u-bb`,name:`Брунгильда Брунгильдовна`,initials:`ББ`,role:`operator`,email:`operator@workflow.ru`};export{t as n,e as r,n as t};
