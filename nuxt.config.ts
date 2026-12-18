@@ -1,10 +1,15 @@
 import { defineNuxtConfig } from 'nuxt/config'
 import { mockRequests } from './app/data/requests'
 
+// GitHub Pages hosts a project repo under /<repo-name>/; a user/org pages
+// repo is served from the root. Override per environment via NUXT_APP_BASE_URL.
+const baseURL = process.env.NUXT_APP_BASE_URL || '/'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
   app: {
+    baseURL,
     head: {
       htmlAttrs: { lang: 'ru' },
       title: 'WorkFlow — сервисные заявки',
