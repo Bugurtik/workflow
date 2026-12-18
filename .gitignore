@@ -1,0 +1,23 @@
+# Logs
+node_modules
+.nuxt
+.output
+dist
+*.log
+
+# OS / editor
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Figma / temp
+figma*.json
+
+# MultiTool browser artifacts
+.multitool/

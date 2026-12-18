@@ -1,0 +1,81 @@
+/* Design tokens - Octagon WorkFlow (уровень 1) */
+:root {
+  /* Canvas */
+  --color-canvas: #17153a;
+  --color-canvas-deep: #171436;
+  --color-canvas-gradient-start: #201d47;
+  --color-canvas-gradient-end: #17153a;
+  --color-panel: #23204d;
+  --color-panel-hover: #2f2a6a;
+  --color-panel-active: #302b69;
+  --color-footer: #1b1a2e;
+
+  /* Text */
+  --color-text: #e8e7ec;
+  --color-text-secondary: #b9b3d4;
+  --color-text-muted: #8e88a8;
+  --color-text-invert: #ffffff;
+
+  /* Accent / primary */
+  --color-accent: #8f85ff;
+  --color-accent-soft: #79cee8;
+  --color-primary-from: #635bff;
+  --color-primary-to: #c548ab;
+  --color-link: #635bff;
+
+  /* Feedback */
+  --color-danger: #ff80a3;
+  --color-warning: #ffd482;
+  --color-success: #80e1b3;
+
+  /* Status badge backgrounds */
+  --bg-status-new: #353060;
+  --bg-status-assigned: #353060;
+  --bg-status-in-progress: #203f57;
+  --bg-status-waiting: #37324e;
+  --bg-status-escalated: #443955;
+  --bg-status-resolved: #214544;
+  --bg-status-closed: #37324e;
+
+  /* Status dots */
+  --dot-status-new: #bbb6ff;
+  --dot-status-assigned: #bbb6ff;
+  --dot-status-in-progress: #79cee8;
+  --dot-status-waiting: #c8c3de;
+  --dot-status-escalated: #ffd482;
+  --dot-status-resolved: #80e1b3;
+  --dot-status-closed: #bfb9d6;
+
+  /* Priority colors */
+  --color-critical: #ff91ae;
+  --color-high: #ffd482;
+  --color-normal: #c8c3de;
+  --color-low: #8e88a8;
+
+  /* Fonts */
+  --font-sans: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  /* Radii */
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+
+  /* Shadow */
+  --shadow-1: 0 6px 24px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 14px 44px rgba(0, 0, 0, 0.4);
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Layout */
+  --sidebar-w: 248px;
+  --topbar-h: 64px;
+  --content-max: 1200px;
+}
